@@ -10,12 +10,8 @@ time on an Apple M-series Mac.
 cd sim && ./build.sh            # Verilator 5, zlib; macOS or Linux
 ```
 
-The CPU is **t80sv** (`sim/t80sv/`, a SystemVerilog translation of T80 that is cycle-identical
-to the VHDL and passes SingleStepTests/z80 and ZEXALL). The FPGA build still uses `rtl/T80`
-(VHDL); `build.sh` only swaps the module name in a copy of `osborne1.sv`.
-`CPU=ghdl ./build.sh` converts `rtl/T80` with `ghdl --synth` instead, as the original script did,
-but GHDL 5.1.1 produces a T80 that fetches wrong operands from the first instruction
-(`OUT (3),A` goes to port 00 and the ROM restarts forever), so use it only with a GHDL known to work.
+The CPU is `rtl/t80sv`, the same SystemVerilog T80 that the FPGA build uses (cycle-identical to
+the VHDL T80; passes SingleStepTests/z80 and ZEXALL).
 
 ## Run
 

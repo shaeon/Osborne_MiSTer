@@ -17,7 +17,7 @@ following the Osborne 1 Technical Manual and the MAME `osborne1` driver.
 
 ## Features
 
-- Z80 at 3.9936 MHz (T80) with clock enables from a 31.94 MHz system clock.
+- Z80 at 3.9936 MHz (t80sv, the SystemVerilog T80) with clock enables from a 31.94 MHz system clock.
 - 64 KB RAM, BIOS ROM 1.44 and the 7A3007-00 character generator.
 - **Memory banking** as on the real board: ROM/RAM mode (I/O ports 0/1), BIT 9
   attribute RAM (ports 2/3) and the UB4A/UB6A flip-flops that force ROM mode on
@@ -38,7 +38,9 @@ following the Osborne 1 Technical Manual and the MAME `osborne1` driver.
   600/2400, 1200/4800 or 2400/9600 jumper settings), interrupts and modem
   lines, connected to the MiSTer UART.
 - Keyboard matrix from PS/2 and the beeper.
-- Verilator testbench that boots CP/M with real disk images.
+- Verilator testbench that boots CP/M with real disk images, scripted
+  keyboard tests, a whole-library sweep and screenshot comparison on a MiSTer
+  (`sim/README.md`).
 
 Not implemented: IEEE-488 devices and the Nuevo Video 80 column board.
 
@@ -84,7 +86,8 @@ every push to `main` leaves the `.rbf` in the *Actions* tab, and pushing a
 
 - **Jeremy Soller (jackpot51)**: original Osborne_MiSTer project.
 - **T80** Z80 core: Daniel Wallner, with fixes by Sorgelig and the MiSTer
-  community.
+  community; **t80sv**, its SystemVerilog translation by Rodimus
+  (`rtl/t80sv/`).
 - **wd1793**: Viacheslav Slavinsky and Sorgelig, adapted here for the Osborne
   disk formats.
 - **MiSTer framework** (`sys/`): Sorgelig and the MiSTer-devel community.

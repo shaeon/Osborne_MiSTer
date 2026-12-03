@@ -83,7 +83,7 @@ reg   [7:0] cpu_din;
 wire        m1_n, mreq_n, iorq_n, rd_n, wr_n, rfsh_n;
 wire        int_n, nmi_n;
 
-T80s cpu  // Mode 0 (Z80), T2Write 1, IOWait 1 (valores por defecto)
+t80sv_T80s cpu  // Mode 0 (Z80), T2Write 1, IOWait 1 (valores por defecto)
 (
 	.RESET_n(~reset),
 	.CLK(clk_sys),
