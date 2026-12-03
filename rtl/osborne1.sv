@@ -35,6 +35,7 @@ module osborne1
 
 	// teclado
 	input  [10:0] ps2_key,
+	output        alpha_led,   // ALPHA LOCK, for the Caps Lock LED
 
 	// vídeo
 	output        ce_pix,
@@ -235,7 +236,8 @@ osb_keyboard keyboard
 	.reset(reset),
 	.ps2_key(ps2_key),
 	.rows(kbd_rows),
-	.reset_key(reset_key)
+	.reset_key(reset_key),
+	.alpha_led(alpha_led)
 );
 
 // A0..A7 seleccionan las filas 0,1,3,4,5,2,6,7 (nomenclatura de MAME)

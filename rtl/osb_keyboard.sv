@@ -7,6 +7,8 @@
 // Correspondencias especiales:
 //   Retroceso  -> cursor izquierda (como en MAME)
 //   ]          -> tecla [ ] con SHIFT forzado
+//   { } ` ~    -> CTRL+, CTRL+. CTRL+= CTRL+/ (así los genera la ROM, tabla CTL_TB);
+//                 Mayús+[ y Mayús+] del PC dan { y }, la tecla ` ~ da ` y ~
 //   Bloq Mayús -> ALPHA LOCK (tecla con enclavamiento)
 //   F10        -> botón RESET del frontal (genera NMI)
 
@@ -16,16 +18,26 @@ module osb_keyboard
 	input             reset,
 	input      [10:0] ps2_key,
 	output     [63:0] rows,       // activo a 0
-	output reg        reset_key   // 1 = pulsado
+	output reg        reset_key,  // 1 = pulsado
+	output            alpha_led   // ALPHA LOCK activo (LED Bloq Mayús)
 );
 
 reg [63:0] keys;          // activo a 1
 reg        alpha_lock;
 reg        force_shift;
+reg        sym_grave, sym_tilde, sym_lbrace, sym_rbrace;
 
-// SHIFT es fila 0 bit 4
-wire [63:0] k = keys | ({63'd0, alpha_lock} << (7*8+3)) | ({63'd0, force_shift} << 4);
+wire shift_dn = keys[4];
+wire sym_ctl  = sym_grave | sym_tilde | sym_lbrace | sym_rbrace;
+
+// SHIFT es fila 0 bit 4, CTRL fila 0 bit 2; , fila 5 bit 7; . fila 2 bit 4; / fila 6 bit 3; = fila 6 bit 7
+wire [63:0] k0 = keys | ({63'd0, alpha_lock} << (7*8+3)) | ({63'd0, force_shift} << 4)
+               | ({63'd0, sym_ctl} << 2)
+               | ({63'd0, sym_lbrace} << (5*8+7)) | ({63'd0, sym_rbrace} << (2*8+4))
+               | ({63'd0, sym_tilde}  << (6*8+3)) | ({63'd0, sym_grave}  << (6*8+7));
+wire [63:0] k  = k0 & ~({63'd0, sym_tilde} << 4);   // CTRL+SHIFT+/ sería DEL: quitar SHIFT para ~
 assign rows = ~k;
+assign alpha_led = alpha_lock;
 
 wire       pressed = ps2_key[9];
 wire       ext     = ps2_key[8];
@@ -42,6 +54,7 @@ always @(posedge clk) begin
 		alpha_lock  <= 0;
 		force_shift <= 0;
 		reset_key   <= 0;
+		{sym_grave, sym_tilde, sym_lbrace, sym_rbrace} <= 0;
 	end
 	else if(old_stb != ps2_key[10]) begin
 		if(ext) begin
@@ -59,8 +72,12 @@ always @(posedge clk) begin
 		else begin
 			case(code)
 				// Fila 0
-				8'h54: `K(0,7);                                 // [
-				8'h5B: begin `K(0,7); force_shift <= pressed; end // ]
+				8'h54: if(pressed & shift_dn) sym_lbrace <= 1;  // Mayús+[ -> {
+				       else begin `K(0,7); if(!pressed) sym_lbrace <= 0; end // [
+				8'h5B: if(pressed & shift_dn) sym_rbrace <= 1;  // Mayús+] -> }
+				       else begin `K(0,7); force_shift <= pressed; if(!pressed) sym_rbrace <= 0; end // ]
+				8'h0E: if(pressed) begin sym_tilde <= shift_dn; sym_grave <= ~shift_dn; end // ` ~
+				       else {sym_grave, sym_tilde} <= 0;
 				8'h52: `K(0,6);                                 // ' "
 				8'h5A: `K(0,5);                                 // Intro
 				8'h12, 8'h59: `K(0,4);                          // Shift

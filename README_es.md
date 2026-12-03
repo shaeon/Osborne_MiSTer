@@ -126,7 +126,8 @@ Las teclas siguen el símbolo en un teclado de distribución estadounidense.
 | Cursores | cursores |
 | `[` | `[` |
 | `]` | `]` (la tecla `[` con SHIFT) |
-| Bloq Mayús | ALPHA LOCK |
+| `{` `}` `` ` `` `~` | CTRL+`,` CTRL+`.` CTRL+`=` CTRL+`/`, como los genera la ROM |
+| Bloq Mayús | ALPHA LOCK; el LED de Bloq Mayús del teclado lo sigue |
 | Teclado numérico | números, `.` e Intro |
 | **F10** | botón RESET del frontal |
 

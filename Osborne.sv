@@ -111,6 +111,8 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(2)) hps_io
 	.status_menumask({15'd0, pending}),
 
 	.ps2_key(ps2_key),
+	.ps2_kbd_led_use(3'b001),           // the core drives the Caps Lock LED
+	.ps2_kbd_led_status({2'b00, alpha_led}),
 
 	.img_mounted(img_mounted),
 	.img_readonly(img_readonly),
@@ -175,6 +177,7 @@ wire ce_pix;
 wire [7:0] video;
 wire speaker;
 wire [1:0] fdd_led;
+wire       alpha_led;
 wire ser_rts_n;
 
 // UART de MiSTer: líneas de módem activas a nivel alto
@@ -195,6 +198,7 @@ osborne1 osborne1
 	.rom_data(ioctl_dout),
 
 	.ps2_key(ps2_key),
+	.alpha_led(alpha_led),
 
 	.ce_pix(ce_pix),
 	.hsync(HSync),

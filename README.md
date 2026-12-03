@@ -67,8 +67,11 @@ Not implemented: IEEE-488 devices and the Nuevo Video 80 column board.
 
 There is no *Swap Alt/Win keys* row: the Osborne keyboard has no keys that use Alt or Win.
 
-**F10** is the front panel RESET button. Backspace is cursor left and Caps Lock
-is ALPHA LOCK.
+**Keyboard**: keys follow the legends of a US PC keyboard; the Osborne's shifted
+symbols are the same, so one layout serves. The PC `{ } ` ~` keys, which the
+Osborne has no key for, send CTRL+`, . = /`, the way the Osborne ROM types them.
+**F10** is the front panel RESET button. Backspace and Delete are cursor left.
+Caps Lock is ALPHA LOCK, and the keyboard's Caps Lock LED shows it.
 
 **Serial port**: choose the speed pair in the OSD (the Osborne jumpers; the
 software selects low or high speed) and set the same speed in the MiSTer UART
