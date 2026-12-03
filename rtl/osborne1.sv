@@ -137,6 +137,7 @@ wire io_wr_stb  = io_wr  & ~old_io_wr;
 
 reg rom_mode, bit9, ub4a, ub6a;
 wire reset_key;
+wire reset_sw = reset_key | nmi_btn;   // front panel RESET: F10 or the OSD button
 
 always @(posedge clk_sys) begin
 	if(reset) begin
@@ -151,13 +152,13 @@ always @(posedge clk_sys) begin
 				rom_mode <= ~ub4a;
 				ub4a     <= ub6a;
 			end
-			ub6a <= ~reset_key;
+			ub6a <= ~reset_sw;
 		end
 
 		if(inta_stb) begin
 			if(~rom_mode) rom_mode <= ~ub4a;
 			ub4a <= 0;
-			ub6a <= ~reset_key;
+			ub6a <= ~reset_sw;
 		end
 
 		if(io_wr_stb) begin
@@ -171,7 +172,7 @@ always @(posedge clk_sys) begin
 	end
 end
 
-assign nmi_n = ~(~ub6a & (reset_key | nmi_btn));
+assign nmi_n = ~(~ub6a & reset_sw);
 
 //////////////////////////////////////////////////////////////////
 // Decodificación
