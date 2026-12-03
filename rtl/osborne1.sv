@@ -26,6 +26,12 @@ module osborne1
 
 	// configuración
 	input         screenpac,     // placa SCREEN-PAC instalada
+	input         nmi_btn,       // botón RESET del OSD (como F10)
+
+	// carga de la ROM de BIOS (OSD Load ROM / boot0.rom), 4 KB
+	input         rom_wr,
+	input  [11:0] rom_addr,
+	input   [7:0] rom_data,
 
 	// teclado
 	input  [10:0] ps2_key,
@@ -83,7 +89,7 @@ reg   [7:0] cpu_din;
 wire        m1_n, mreq_n, iorq_n, rd_n, wr_n, rfsh_n;
 wire        int_n, nmi_n;
 
-t80sv_T80s cpu  // Mode 0 (Z80), T2Write 1, IOWait 1 (valores por defecto)
+t80sv_T80s cpu  // Mode 0 (Z80), T2Write 1, IOWait 1 (default values)
 (
 	.RESET_n(~reset),
 	.CLK(clk_sys),
@@ -165,7 +171,7 @@ always @(posedge clk_sys) begin
 	end
 end
 
-assign nmi_n = ~(~ub6a & reset_key);
+assign nmi_n = ~(~ub6a & (reset_key | nmi_btn));
 
 //////////////////////////////////////////////////////////////////
 // Decodificación
@@ -189,7 +195,10 @@ wire cs_spac = sel_io & (addr[11] == 1'b0) & (addr[10] == 1'b1) & screenpac;
 reg [7:0] bios[4096];
 initial $readmemh("rom/osborne1_bios144.hex", bios);
 reg [7:0] bios_q;
-always @(posedge clk_sys) bios_q <= bios[addr[11:0]];
+always @(posedge clk_sys) begin
+	bios_q <= bios[addr[11:0]];
+	if(rom_wr) bios[rom_addr] <= rom_data;
+end
 
 reg [7:0] chargen[2048];
 initial $readmemh("rom/osborne1_char.hex", chargen);

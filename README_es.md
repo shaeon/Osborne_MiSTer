@@ -84,6 +84,22 @@ No implementado: dispositivos IEEE-488 y la placa Nuevo Video de 80 columnas.
 3. Monta un disco de sistema CP/M como Drive A: desde el OSD y pulsa **Intro**
    cuando aparezca *Insert disk in Drive A and press RETURN*.
 
+### OSD
+
+- Página principal: *Pri. drive A:* y *Drive B:* (no se recuerdan entre
+  cargas del core, como los disquetes reales), *Load ROM* (otra BIOS de 4 KB
+  solo para esta sesión; al arrancar el core se carga
+  `games/Osborne/boot0.rom` si existe, y si no la ROM 1.44 interna) y *Apply
+  and reset*. *Changes pending* avisa de que se ha cambiado la SCREEN-PAC y
+  falta aplicarlo.
+- *Machine*: *SCREEN-PAC (104 col)* (espera a *Apply and reset*), *Serial
+  speed* y *Serial handshake* (los puentes de la placa, inmediatos) y *RESET
+  key (NMI)*, igual que F10.
+- *Video*: *Phosphor*, *Aspect ratio*, *Scale* y *Scandoubler Fx*. *Original*
+  es la forma real, 1875:1408 (832 x 240 activos a 15,9744 MHz, un 0,1 % más
+  estrecha que 4:3). En HDMI conviene dejar *Scandoubler Fx* en *None* para el
+  mayor escalado entero (4x a 1080p).
+
 ### Imágenes de disco
 
 El core usa imágenes raw ordenadas por pista y sector (empezando por el

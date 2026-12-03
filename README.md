@@ -52,6 +52,21 @@ Not implemented: IEEE-488 devices and the Nuevo Video 80 column board.
    `python3 tools/imd2img.py disk.imd disk.img`.
 3. Mount a CP/M system disk as Drive A: and press **Enter** at the prompt.
 
+## OSD
+
+| Page | Row | |
+|---|---|---|
+| top | Pri. drive A:, Drive B: | disk images (not remembered between core loads, like real floppies) |
+| top | Load ROM | another 4 KB BIOS for this session; at core start `games/Osborne/boot0.rom` is loaded if present, otherwise the built-in ROM 1.44 is used |
+| top | Apply and reset | resets with the OSD settings; "Changes pending" shows when SCREEN-PAC was changed and not applied yet |
+| Machine | SCREEN-PAC (104 col) | the add-on board; waits for Apply and reset |
+| Machine | Serial speed, Serial handshake | the board's jumpers (act at once) |
+| Machine | RESET key (NMI) | the front panel RESET, the same as F10 |
+| Video | Phosphor | green, amber, white |
+| Video | Aspect ratio, Scale, Scandoubler Fx | the standard MiSTer rows. Original is the true shape, 1875:1408 (832 x 240 active at 15.9744 MHz, 0.1 % narrower than 4:3). On HDMI leave Scandoubler Fx at None for the largest integer scale (4x at 1080p) |
+
+There is no *Swap Alt/Win keys* row: the Osborne keyboard has no keys that use Alt or Win.
+
 **F10** is the front panel RESET button. Backspace is cursor left and Caps Lock
 is ALPHA LOCK.
 
