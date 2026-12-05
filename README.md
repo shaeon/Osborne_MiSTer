@@ -76,8 +76,11 @@ Caps Lock is ALPHA LOCK, and the keyboard's Caps Lock LED shows it.
 **Serial port**: choose the speed pair in the OSD (the Osborne jumpers; the
 software selects low or high speed) and set the same speed in the MiSTer UART
 menu. In CP/M, `STAT CON:=CRT:` moves the console to the serial port;
-`RDR:=PTR:` and `PUN:=PTP:` are the serial reader and punch. See the Spanish
-README for details.
+`RDR:=PTR:` and `PUN:=PTP:` are the serial reader and punch. That needs a
+terminal on the other end (a USB serial adapter or the user port). With the
+UART in *Modem* mode, MiSTer's modem only takes `AT` commands until a call is
+up, so use a terminal program such as MDM740 (`OS1MDM7`) and dial with `ATD`.
+See the Spanish README for details.
 
 **SCREEN-PAC**: enable it in the OSD and boot a CP/M disk whose BIOS supports
 it (for example the Osborne extended utilities disk). Run `SETUP`, choose

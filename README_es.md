@@ -170,6 +170,11 @@ STAT RDR:=PTR:      lector por el puerto serie
 STAT PUN:=PTP:      perforadora por el puerto serie
 ```
 
+`CON:=CRT:` necesita un terminal al otro lado (un adaptador serie USB o el
+puerto de usuario). Con el UART en modo *Modem*, el módem de MiSTer solo
+atiende órdenes `AT` hasta que hay una llamada: usa un programa de terminal
+como MDM740 (`OS1MDM7`) y marca con `ATD`.
+
 ### SCREEN-PAC (52/80/104 columnas)
 
 1. Activa *SCREEN-PAC (104 col)* en el OSD.
