@@ -95,8 +95,8 @@ See the Spanish README for details.
 it (for example the Osborne extended utilities disk). Run `SETUP`, choose
 *C Screen size*, then the physical width, and save to memory or disk.
 
-**Disk images and ROM dumps of software are not included**, except the BIOS
-and character ROMs already present in the original repository.
+**Disk images and ROMs are not included.** The ROMs belong to their owners and
+are not covered by the core's license.
 
 ## Chameleon96
 
