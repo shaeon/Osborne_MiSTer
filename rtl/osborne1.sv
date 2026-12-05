@@ -29,7 +29,8 @@ module osborne1
 	input         nmi_btn,       // botón RESET del OSD (como F10)
 
 	// carga de la ROM de BIOS (OSD Load ROM / boot0.rom), 4 KB
-	input         rom_wr,
+	input         rom_wr,        // carga de ROM desde MiSTer (boot0.rom / boot1.rom)
+	input         rom_chr,       // 0 = BIOS (4 KB), 1 = generador de caracteres (2 KB)
 	input  [11:0] rom_addr,
 	input   [7:0] rom_data,
 
@@ -194,16 +195,17 @@ wire cs_spac = sel_io & (addr[11] == 1'b0) & (addr[10] == 1'b1) & screenpac;
 //////////////////////////////////////////////////////////////////
 // Memorias
 
+// Las ROM no van en el core: MiSTer carga games/Osborne/boot0.rom (BIOS) y
+// boot1.rom (caracteres) al arrancar.
 reg [7:0] bios[4096];
-initial $readmemh("rom/osborne1_bios144.hex", bios);
 reg [7:0] bios_q;
 always @(posedge clk_sys) begin
 	bios_q <= bios[addr[11:0]];
-	if(rom_wr) bios[rom_addr] <= rom_data;
+	if(rom_wr & ~rom_chr) bios[rom_addr] <= rom_data;
 end
 
 reg [7:0] chargen[2048];
-initial $readmemh("rom/osborne1_char.hex", chargen);
+always @(posedge clk_sys) if(rom_wr & rom_chr) chargen[rom_addr[10:0]] <= rom_data;
 
 // RAM principal 64 KB, puerto B para vídeo
 reg  [7:0] ram[65536];

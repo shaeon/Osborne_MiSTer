@@ -56,7 +56,7 @@ localparam CONF_STR = {
 	"-;",
 	"S0,IMGDSK,Pri. drive A:;",
 	"S1,IMGDSK,Drive B:;",
-	"F0,ROMBIN,Load ROM;",
+	"F1,ROMBIN,Load ROM;",
 	"-;",
 	"P1,Machine;",
 	"P2,Video;",
@@ -139,8 +139,14 @@ wire        ioctl_download, ioctl_wr;
 wire [15:0] ioctl_index;
 wire [26:0] ioctl_addr;
 wire  [7:0] ioctl_dout;
-// Load ROM (F0) and games/Osborne/boot0.rom: 4 KB BIOS image, replaces the built-in ROM 1.44
-wire rom_load = ioctl_download && ioctl_index[5:0] == 6'd0;
+// The ROMs are not in the core. At core start MiSTer sends games/Osborne/boot0.rom (index 0x00,
+// the 4 KB BIOS) and boot1.rom (index 0x40, the 2 KB character generator). Load ROM in the OSD
+// is F1 (index 1, any extension in bits 7:6): another BIOS for this session.
+wire boot_ld  = ioctl_index[5:0] == 6'd0;
+wire osd_ld   = ioctl_index[5:0] == 6'd1;
+wire rom_load = ioctl_download & (boot_ld | osd_ld);
+wire rom_chr  = boot_ld & (ioctl_index[7:6] == 2'd1);
+wire rom_ok   = osd_ld | (ioctl_index[7:6] <= 2'd1);   // ignore boot2/boot3.rom
 
 ///////////////////////   CLOCKS   ///////////////////////////////
 
@@ -193,7 +199,8 @@ osborne1 osborne1
 	.screenpac(cfg[10]),
 	.nmi_btn(|nmi_cnt),
 
-	.rom_wr(rom_load & ioctl_wr & ~|ioctl_addr[26:12]),
+	.rom_wr(rom_load & rom_ok & ioctl_wr & ~|ioctl_addr[26:12]),
+	.rom_chr(rom_chr),
 	.rom_addr(ioctl_addr[11:0]),
 	.rom_data(ioctl_dout),
 

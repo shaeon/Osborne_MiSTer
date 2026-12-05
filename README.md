@@ -47,17 +47,26 @@ Not implemented: IEEE-488 devices and the Nuevo Video 80 column board.
 ## Quick start
 
 1. Copy `releases/Osborne_YYYYMMDD.rbf` to `_Computer/` on the SD card.
-2. Put raw disk images (`.IMG`/`.DSK`, 102400 or 204800 bytes) in
+2. The ROMs are not included. Put them in `games/Osborne/` (the `osborne.zip`
+   system files unpack there), or take them from the MAME `osborne1` set:
+
+   | File | Contents | MAME name | CRC32 |
+   |---|---|---|---|
+   | `boot0.rom` | BIOS ROM 1.44, 4096 bytes | `3a10082-00rev-e.ud11` | `c0596b14` |
+   | `boot1.rom` | character generator, 2048 bytes | `7a3007-00.ud15` | `6c1eab0d` |
+
+   MiSTer loads both every time the core starts. Without them the screen stays blank.
+3. Put raw disk images (`.IMG`/`.DSK`, 102400 or 204800 bytes) in
    `games/Osborne`. ImageDisk files can be converted with
    `python3 tools/imd2img.py disk.imd disk.img`.
-3. Mount a CP/M system disk as Drive A: and press **Enter** at the prompt.
+4. Mount a CP/M system disk as Drive A: and press **Enter** at the prompt.
 
 ## OSD
 
 | Page | Row | |
 |---|---|---|
 | top | Pri. drive A:, Drive B: | disk images (not remembered between core loads, like real floppies) |
-| top | Load ROM | another 4 KB BIOS for this session; at core start `games/Osborne/boot0.rom` is loaded if present, otherwise the built-in ROM 1.44 is used |
+| top | Load ROM | another 4 KB BIOS for this session (at the next core start `boot0.rom` is loaded again) |
 | top | Apply and reset | resets with the OSD settings; "Changes pending" shows when SCREEN-PAC was changed and not applied yet |
 | Machine | SCREEN-PAC (104 col) | the add-on board; waits for Apply and reset |
 | Machine | Serial speed, Serial handshake | the board's jumpers (act at once) |

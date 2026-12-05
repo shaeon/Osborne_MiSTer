@@ -10,6 +10,10 @@ time on an Apple M-series Mac.
 cd sim && ./build.sh            # Verilator 5, zlib; macOS or Linux
 ```
 
+The ROMs are not in the repo. Put `boot0.rom` and `boot1.rom` (see the main README) in
+`sim/roms/`, or point `OSB_ROMS` or `-roms dir` at them. The testbench writes them through the
+core's ROM load port, as MiSTer does. `shot2text.py` reads `boot1.rom` from the same place.
+
 The CPU is `rtl/t80sv`, the same SystemVerilog T80 that the FPGA build uses (cycle-identical to
 the VHDL T80; passes SingleStepTests/z80 and ZEXALL).
 

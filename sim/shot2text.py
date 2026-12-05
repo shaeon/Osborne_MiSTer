@@ -6,7 +6,7 @@ import os, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROM = [int(x, 16) for x in open(os.path.join(HERE, '..', 'rom', 'osborne1_char.hex')).read().split()]
+ROM = open(os.path.join(os.environ.get('OSB_ROMS', os.path.join(HERE, 'roms')), 'boot1.rom'), 'rb').read()
 GLYPH = {c: tuple(ROM[r * 128 + c] for r in range(10)) for c in range(128)}  # row 9: descenders (q/g) or underline
 
 

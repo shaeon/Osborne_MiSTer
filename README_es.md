@@ -80,16 +80,27 @@ No implementado: dispositivos IEEE-488 y la placa Nuevo Video de 80 columnas.
 ## Uso
 
 1. Copia `releases/Osborne_AAAAMMDD.rbf` a `_Computer/` en la SD.
-2. Copia las imágenes de disco a `games/Osborne`.
-3. Monta un disco de sistema CP/M como Drive A: desde el OSD y pulsa **Intro**
+2. Las ROM no van incluidas. Ponlas en `games/Osborne/` (los ficheros de
+   sistema de `osborne.zip` se descomprimen ahí) o sácalas del juego
+   `osborne1` de MAME:
+
+   | Fichero | Contenido | Nombre en MAME | CRC32 |
+   |---|---|---|---|
+   | `boot0.rom` | ROM de BIOS 1.44, 4096 bytes | `3a10082-00rev-e.ud11` | `c0596b14` |
+   | `boot1.rom` | generador de caracteres, 2048 bytes | `7a3007-00.ud15` | `6c1eab0d` |
+
+   MiSTer las carga cada vez que arranca el core. Sin ellas la pantalla queda
+   en negro.
+3. Copia las imágenes de disco a `games/Osborne`.
+4. Monta un disco de sistema CP/M como Drive A: desde el OSD y pulsa **Intro**
    cuando aparezca *Insert disk in Drive A and press RETURN*.
 
 ### OSD
 
 - Página principal: *Pri. drive A:* y *Drive B:* (no se recuerdan entre
   cargas del core, como los disquetes reales), *Load ROM* (otra BIOS de 4 KB
-  solo para esta sesión; al arrancar el core se carga
-  `games/Osborne/boot0.rom` si existe, y si no la ROM 1.44 interna) y *Apply
+  solo para esta sesión; al volver a arrancar el core se carga de nuevo
+  `boot0.rom`) y *Apply
   and reset*. *Changes pending* avisa de que se ha cambiado la SCREEN-PAC y
   falta aplicarlo.
 - *Machine*: *SCREEN-PAC (104 col)* (espera a *Apply and reset*), *Serial

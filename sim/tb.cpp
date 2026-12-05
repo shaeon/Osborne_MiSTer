@@ -16,6 +16,8 @@
 //   -expect "text"       pass/fail: the final screen must contain text (repeatable)
 //   -o dir               output directory for screen.txt, frame.png, frame.pgm, ram.bin
 //   -p                   SCREEN-PAC installed
+//   -roms dir            folder with boot0.rom (BIOS) and boot1.rom (characters), as in
+//                        osborne.zip (default $OSB_ROMS, else sim/roms)
 //   -s t "text"          serial input at time t
 //   -save f / -load f    Verilator state
 //   -v n                 I/O trace;  -f t0 t1  write fetch addresses to fetch.txt
@@ -308,6 +310,7 @@ int main(int argc, char **argv) {
     std::vector<std::string> stopons; std::string stop_why;
     int screenpac = 0;
     std::string save_fn, load_fn, until;
+    std::string romdir = getenv("OSB_ROMS") ? getenv("OSB_ROMS") : ROMDIR;
     std::vector<std::string> expects;
     std::vector<Step> steps;
     std::vector<Step> ons;       // one-shot triggers (kind becomes 1 once fired)
@@ -320,6 +323,7 @@ int main(int argc, char **argv) {
         else if(!strcmp(argv[i],"-f")) { need(2); ftrace_from=atof(argv[i+1]); ftrace_to=atof(argv[i+2]); i+=2; }
         else if(!strcmp(argv[i],"-s")) { need(2); ser_script.push_back({atof(argv[i+1]),argv[i+2]}); i+=2; }
         else if(!strcmp(argv[i],"-p")) screenpac=1;
+        else if(!strcmp(argv[i],"-roms")) { need(1); romdir=argv[++i]; }
         else if(!strcmp(argv[i],"-save")) { need(1); save_fn=argv[++i]; }
         else if(!strcmp(argv[i],"-load")) { need(1); load_fn=argv[++i]; }
         else if(!strcmp(argv[i],"-t")) { need(1); secs=atof(argv[++i]); }
@@ -350,7 +354,17 @@ int main(int argc, char **argv) {
         for (int d=0;d<2;d++) if(!imgname[d].empty()) { std::string o=imgname[d]+".out"; FILE*f=fopen(o.c_str(),"rb"); if(f){ size_t n=fread(img[d].data(),1,img[d].size(),f); (void)n; fclose(f);} }
         top->screenpac=screenpac;
     } else {
-        top->reset=1; for(int i=0;i<100;i++) tick(); top->reset=0;
+        top->reset=1; for(int i=0;i<100;i++) tick();
+        // the ROMs, written through the same port MiSTer uses for boot0.rom / boot1.rom
+        for (int r=0;r<2;r++) {
+            std::string fn=romdir+(r?"/boot1.rom":"/boot0.rom");
+            FILE*f=fopen(fn.c_str(),"rb"); if(!f){ fprintf(stderr,"cannot open %s (unzip osborne.zip there, or use -roms)\n",fn.c_str()); return 3; }
+            unsigned char b[4096]; size_t n=fread(b,1,r?2048:4096,f); fclose(f);
+            top->rom_chr=r;
+            for (size_t a=0;a<n;a++) { top->rom_addr=a; top->rom_data=b[a]; top->rom_wr=1; tick(); }
+            top->rom_wr=0; tick();
+        }
+        top->reset=0;
         for (int d=0;d<2;d++) if(img[d].size()) {
             top->img_size=img[d].size(); top->img_readonly=0; top->img_mounted=1<<d;
             for(int i=0;i<16;i++) tick(); top->img_mounted=0; for(int i=0;i<16;i++) tick();
