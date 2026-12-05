@@ -25,7 +25,7 @@ La máquina se ha reescrito siguiendo el *Osborne 1 Technical Manual* y el drive
 
 ## Características
 
-- **CPU**: Z80 a 3,9936 MHz (T80) con clock enables desde un reloj de sistema
+- **CPU**: Z80 a 3,9936 MHz (t80sv, el T80 en SystemVerilog) con clock enables desde un reloj de sistema
   de 31,94 MHz (2 x 15,9744 MHz, la frecuencia maestra del Osborne). El vídeo
   va con un segundo reloj de 63,89 MHz del mismo PLL.
 - **Memoria**: 64 KB de RAM, ROM de BIOS 1.44, generador de caracteres
@@ -80,9 +80,36 @@ No implementado: dispositivos IEEE-488 y la placa Nuevo Video de 80 columnas.
 ## Uso
 
 1. Copia `releases/Osborne_AAAAMMDD.rbf` a `_Computer/` en la SD.
-2. Copia las imágenes de disco a `games/Osborne`.
-3. Monta un disco de sistema CP/M como Drive A: desde el OSD y pulsa **Intro**
+2. Las ROM no van incluidas. Ponlas en `games/Osborne/` (los ficheros de
+   sistema de `osborne.zip` se descomprimen ahí) o sácalas del juego
+   `osborne1` de MAME:
+
+   | Fichero | Contenido | Nombre en MAME | CRC32 |
+   |---|---|---|---|
+   | `boot0.rom` | ROM de BIOS 1.44, 4096 bytes | `3a10082-00rev-e.ud11` | `c0596b14` |
+   | `boot1.rom` | generador de caracteres, 2048 bytes | `7a3007-00.ud15` | `6c1eab0d` |
+
+   MiSTer las carga cada vez que arranca el core. Sin ellas la pantalla queda
+   en negro.
+3. Copia las imágenes de disco a `games/Osborne`.
+4. Monta un disco de sistema CP/M como Drive A: desde el OSD y pulsa **Intro**
    cuando aparezca *Insert disk in Drive A and press RETURN*.
+
+### OSD
+
+- Página principal: *Pri. drive A:* y *Drive B:* (no se recuerdan entre
+  cargas del core, como los disquetes reales), *Load ROM* (otra BIOS de 4 KB
+  solo para esta sesión; al volver a arrancar el core se carga de nuevo
+  `boot0.rom`) y *Apply
+  and reset*. *Changes pending* avisa de que se ha cambiado la SCREEN-PAC y
+  falta aplicarlo.
+- *Machine*: *SCREEN-PAC (104 col)* (espera a *Apply and reset*), *Serial
+  speed* y *Serial handshake* (los puentes de la placa, inmediatos) y *RESET
+  key (NMI)*, igual que F10.
+- *Video*: *Phosphor*, *Aspect ratio*, *Scale* y *Scandoubler Fx*. *Original*
+  es la forma real, 1875:1408 (832 x 240 activos a 15,9744 MHz, un 0,1 % más
+  estrecha que 4:3). En HDMI conviene dejar *Scandoubler Fx* en *None* para el
+  mayor escalado entero (4x a 1080p).
 
 ### Imágenes de disco
 
@@ -110,7 +137,8 @@ Las teclas siguen el símbolo en un teclado de distribución estadounidense.
 | Cursores | cursores |
 | `[` | `[` |
 | `]` | `]` (la tecla `[` con SHIFT) |
-| Bloq Mayús | ALPHA LOCK |
+| `{` `}` `` ` `` `~` | CTRL+`,` CTRL+`.` CTRL+`=` CTRL+`/`, como los genera la ROM |
+| Bloq Mayús | ALPHA LOCK; el LED de Bloq Mayús del teclado lo sigue |
 | Teclado numérico | números, `.` e Intro |
 | **F10** | botón RESET del frontal |
 
@@ -153,6 +181,11 @@ STAT RDR:=PTR:      lector por el puerto serie
 STAT PUN:=PTP:      perforadora por el puerto serie
 ```
 
+`CON:=CRT:` necesita un terminal al otro lado (un adaptador serie USB o el
+puerto de usuario). Con el UART en modo *Modem*, el módem de MiSTer solo
+atiende órdenes `AT` hasta que hay una llamada: usa un programa de terminal
+como MDM740 (`OS1MDM7`) y marca con `ATD`.
+
 ### SCREEN-PAC (52/80/104 columnas)
 
 1. Activa *SCREEN-PAC (104 col)* en el OSD.
@@ -174,7 +207,7 @@ el registro no existe y la BIOS no la detecta.
 
 ## Cómo funciona
 
-**CPU y memoria.** El T80 funciona con un clock enable cada 8 ciclos del reloj
+**CPU y memoria.** El t80sv funciona con un clock enable cada 8 ciclos del reloj
 de sistema. La RAM es un bloque de 64 KB en BRAM con un segundo puerto de solo
 lectura para el vídeo. El mapa de memoria se resuelve con el estado de los
 biestables de banco; estos se actualizan al principio de cada ciclo M1 o INTA,
@@ -221,8 +254,10 @@ elegida. La ACIA implementa todos los formatos de palabra, los divisores ÷1,
 
 En `sim/` hay un banco de pruebas de Verilator que ejecuta la máquina completa
 con imágenes de disco reales: escribe teclas a tiempos dados, vuelca el texto
-de la pantalla y guarda un cuadro de vídeo (`frame.pgm`). El T80 se pasa a
-Verilog con GHDL.
+de la pantalla y guarda un cuadro de vídeo (`frame.pgm` y PNG). Usa la misma CPU t80sv que el
+core. Las opciones nuevas (esperar un texto, teclas especiales, barrido de
+toda una biblioteca de discos y comparación con capturas de un MiSTer) están
+en `sim/README.md`.
 
 ```
 cd sim && ./build.sh
@@ -286,7 +321,8 @@ la imagen Docker `raetro/quartus:17.0`:
 
 - **Jeremy Soller (jackpot51)**: proyecto Osborne_MiSTer original.
 - **T80**, núcleo Z80: Daniel Wallner, con arreglos de Sorgelig y la comunidad
-  MiSTer. Licencia tipo BSD.
+  MiSTer; **t80sv**, su traducción a SystemVerilog por Rodimus
+  (`rtl/t80sv/`). Licencia tipo BSD.
 - **wd1793**: Viacheslav Slavinsky y Sorgelig, adaptado aquí a los formatos
   del Osborne. GPL.
 - **Framework de MiSTer** (`sys/`): Sorgelig y la comunidad MiSTer-devel.

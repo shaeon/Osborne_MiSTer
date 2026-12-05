@@ -39,3 +39,5 @@ c5_pin_model_dump.txt
 *_netlist
 *.cdf
 **/.DS_Store
+__pycache__/
+/sim/roms/

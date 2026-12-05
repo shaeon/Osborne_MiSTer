@@ -10,3 +10,10 @@ fetch.txt
 *.sav
 ram.bin
 out*.txt
+osborne1_sim.sv
+*.o
+*.cf
+__pycache__/
+frame.p*m
+screen.txt
+*.img.out

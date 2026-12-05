@@ -46,32 +46,39 @@ assign BUTTONS   = 0;
 
 //////////////////////////////////////////////////////////////////
 
-wire [1:0] ar = status[122:121];
-
-assign VIDEO_ARX = (!ar) ? 12'd4 : (ar - 1'd1);
-assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
 
 `include "build_id.v" 
+// OSD layout: ~/dev2 osd-standard.md (media + Load ROM, P1 Machine, P2 Video, Apply and reset)
+// and video-standard.md (P2 rows). Status bits in use: 0, 4:3, 10:7, 11, 14:12, 122:121, 124:123
+// (6:5 was the old 4-value Scandoubler Fx; left unused).
 localparam CONF_STR = {
 	"Osborne;UART1200:300:2400:600:4800:9600:2600:650;",
 	"-;",
-	"S0,IMGDSK,Drive A:;",
+	"S0,IMGDSK,Pri. drive A:;",
 	"S1,IMGDSK,Drive B:;",
+	"F1,ROMBIN,Load ROM;",
 	"-;",
-	"O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
-	"O[4:3],Phosphor,Green,Amber,White;",
-	"O[6:5],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%;",
+	"P1,Machine;",
+	"P2,Video;",
 	"-;",
-	"O[8:7],Serial speed,300/1200,600/2400,1200/4800,2400/9600;",
-	"O[9],Serial handshake,Off,On;",
-	"-;",
-	"O[10],SCREEN-PAC (104 col),Off,On;",
-	"-;",
-	"T[0],Reset;",
-	"R[0],Reset and close OSD;",
+	"h0-,Changes pending;",
+	"R[0],Apply and reset;",
 	"I,F10 = Osborne RESET key;",
+
+	"P1O[10],SCREEN-PAC (104 col),Off,On;",
+	"P1O[8:7],Serial speed,300/1200,600/2400,1200/4800,2400/9600;",
+	"P1O[9],Serial handshake,Off,On;",
+	"P1-;",
+	"P1T[11],RESET key (NMI);",
+
+	"P2O[4:3],Phosphor,Green,Amber,White;",
+	"P2-;",
+	"P2O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
+	"P2O[124:123],Scale,Normal,V-Integer,Narrower HV-Integer,Wider HV-Integer;",
+	"P2O[14:12],Scandoubler Fx,None,HQ2x,CRT 25%,CRT 50%,CRT 75%;",
+
 	"v,0;",
-	"V,v",`BUILD_DATE 
+	"V,v",`BUILD_DATE
 };
 
 wire         forced_scandoubler;
@@ -101,9 +108,11 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(2)) hps_io
 
 	.buttons(buttons),
 	.status(status),
-	.status_menumask(16'd0),
+	.status_menumask({15'd0, pending}),
 
 	.ps2_key(ps2_key),
+	.ps2_kbd_led_use(3'b001),           // the core drives the Caps Lock LED
+	.ps2_kbd_led_status({2'b00, alpha_led}),
 
 	.img_mounted(img_mounted),
 	.img_readonly(img_readonly),
@@ -116,8 +125,28 @@ hps_io #(.CONF_STR(CONF_STR), .VDNUM(2)) hps_io
 	.sd_buff_addr(sd_buff_addr),
 	.sd_buff_dout(sd_buff_dout),
 	.sd_buff_din(sd_buff_din),
-	.sd_buff_wr(sd_buff_wr)
+	.sd_buff_wr(sd_buff_wr),
+
+	.ioctl_download(ioctl_download),
+	.ioctl_index(ioctl_index),
+	.ioctl_wr(ioctl_wr),
+	.ioctl_addr(ioctl_addr),
+	.ioctl_dout(ioctl_dout),
+	.ioctl_wait(1'b0)
 );
+
+wire        ioctl_download, ioctl_wr;
+wire [15:0] ioctl_index;
+wire [26:0] ioctl_addr;
+wire  [7:0] ioctl_dout;
+// The ROMs are not in the core. At core start MiSTer sends games/Osborne/boot0.rom (index 0x00,
+// the 4 KB BIOS) and boot1.rom (index 0x40, the 2 KB character generator). Load ROM in the OSD
+// is F1 (index 1, any extension in bits 7:6): another BIOS for this session.
+wire boot_ld  = ioctl_index[5:0] == 6'd0;
+wire osd_ld   = ioctl_index[5:0] == 6'd1;
+wire rom_load = ioctl_download & (boot_ld | osd_ld);
+wire rom_chr  = boot_ld & (ioctl_index[7:6] == 2'd1);
+wire rom_ok   = osd_ld | (ioctl_index[7:6] <= 2'd1);   // ignore boot2/boot3.rom
 
 ///////////////////////   CLOCKS   ///////////////////////////////
 
@@ -131,7 +160,21 @@ pll pll
 );
 
 reg reset;
-always @(posedge clk_sys) reset <= RESET | status[0] | buttons[1];
+always @(posedge clk_sys) reset <= RESET | status[0] | buttons[1] | rom_load;
+
+// Settings that wait for Apply and reset (osd-standard.md rule 1): only SCREEN-PAC, an add-on
+// board the BIOS looks for at boot. Phosphor, serial and the video rows act at once.
+reg [127:0] cfg;
+always @(posedge clk_sys) if(reset) cfg <= status;
+wire pending = status[10] != cfg[10];
+
+// OSD RESET key: an NMI like F10, held ~10 ms so the CPU sees it
+reg [18:0] nmi_cnt;
+always @(posedge clk_sys) begin
+	if(reset) nmi_cnt <= 0;
+	else if(status[11]) nmi_cnt <= '1;
+	else if(nmi_cnt) nmi_cnt <= nmi_cnt - 1'd1;
+end
 
 //////////////////////////////////////////////////////////////////
 
@@ -140,6 +183,7 @@ wire ce_pix;
 wire [7:0] video;
 wire speaker;
 wire [1:0] fdd_led;
+wire       alpha_led;
 wire ser_rts_n;
 
 // UART de MiSTer: líneas de módem activas a nivel alto
@@ -152,9 +196,16 @@ osborne1 osborne1
 	.clk_vid(clk_vid),
 	.reset(reset),
 
-	.screenpac(status[10]),
+	.screenpac(cfg[10]),
+	.nmi_btn(|nmi_cnt),
+
+	.rom_wr(rom_load & rom_ok & ioctl_wr & ~|ioctl_addr[26:12]),
+	.rom_chr(rom_chr),
+	.rom_addr(ioctl_addr[11:0]),
+	.rom_data(ioctl_dout),
 
 	.ps2_key(ps2_key),
+	.alpha_led(alpha_led),
 
 	.ce_pix(ce_pix),
 	.hsync(HSync),
@@ -197,10 +248,17 @@ wire [7:0] R = (phos == 1) ? video : (phos == 2) ? video : {1'b0, video[7:1]} - 
 wire [7:0] G = (phos == 1) ? {1'b0, video[7:1]} + {2'b0, video[7:2]} : video;
 wire [7:0] B = (phos == 2) ? video : {2'b0, video[7:2]};
 
-wire [1:0] scale = status[6:5];
-assign VGA_SL = scale[1] ? scale : 2'd0;
+// Video: video-standard.md. Picture: 832 x 240 active (15.9744 MHz pixel clock, 15.6 kHz, 60 Hz).
+// Original aspect = hsize x PAR : vsize, PAR = 6.1364 / 15.9744 MHz (NTSC square-pixel rate):
+//   832 x (135/22) / 15.9744 : 240 = 1875 : 1408 (1.3317; the 52.08 us line is almost the full
+//   52.15 us raster, so it is 0.1 % narrower than 4:3).
+// No Vertical crop: all 240 lines are picture (24 rows x 10).
+wire [1:0] ar  = status[122:121];
+wire [2:0] sfx = status[14:12];           // 0 None, 1 HQ2x, 2-4 CRT 25/50/75%
+wire [2:0] sl  = sfx ? sfx - 3'd1 : 3'd0;
+assign VGA_SL = sl[1:0];
 
-assign CLK_VIDEO = clk_vid;
+assign CLK_VIDEO = clk_vid;               // 4 x the pixel rate
 
 video_mixer #(.LINE_LENGTH(840), .GAMMA(1)) video_mixer
 (
@@ -208,8 +266,8 @@ video_mixer #(.LINE_LENGTH(840), .GAMMA(1)) video_mixer
 	.CE_PIXEL(CE_PIXEL),
 	.ce_pix(ce_pix),
 
-	.scandoubler(scale || forced_scandoubler),
-	.hq2x(scale == 1),
+	.scandoubler(sfx != 3'd0 || forced_scandoubler),
+	.hq2x(sfx == 3'd1),
 	.gamma_bus(gamma_bus),
 
 	.R(R),
@@ -230,6 +288,25 @@ video_mixer #(.LINE_LENGTH(840), .GAMMA(1)) video_mixer
 	.VGA_VS(VGA_VS),
 	.VGA_HS(VGA_HS),
 	.VGA_DE(VGA_DE)
+);
+
+video_freak video_freak
+(
+	.CLK_VIDEO(CLK_VIDEO),
+	.CE_PIXEL(CE_PIXEL),
+	.VGA_VS(VGA_VS),
+	.HDMI_WIDTH(HDMI_WIDTH),
+	.HDMI_HEIGHT(HDMI_HEIGHT),
+	.VGA_DE(),
+	.VIDEO_ARX(VIDEO_ARX),
+	.VIDEO_ARY(VIDEO_ARY),
+
+	.VGA_DE_IN(VGA_DE),
+	.ARX((!ar) ? 12'd1875 : (ar - 1'd1)),
+	.ARY((!ar) ? 12'd1408 : 12'd0),
+	.CROP_SIZE(12'd0),
+	.CROP_OFF(5'd0),
+	.SCALE({1'b0, status[124:123]})
 );
 
 endmodule

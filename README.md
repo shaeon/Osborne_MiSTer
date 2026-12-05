@@ -17,7 +17,7 @@ following the Osborne 1 Technical Manual and the MAME `osborne1` driver.
 
 ## Features
 
-- Z80 at 3.9936 MHz (T80) with clock enables from a 31.94 MHz system clock.
+- Z80 at 3.9936 MHz (t80sv, the SystemVerilog T80) with clock enables from a 31.94 MHz system clock.
 - 64 KB RAM, BIOS ROM 1.44 and the 7A3007-00 character generator.
 - **Memory banking** as on the real board: ROM/RAM mode (I/O ports 0/1), BIT 9
   attribute RAM (ports 2/3) and the UB4A/UB6A flip-flops that force ROM mode on
@@ -38,33 +38,65 @@ following the Osborne 1 Technical Manual and the MAME `osborne1` driver.
   600/2400, 1200/4800 or 2400/9600 jumper settings), interrupts and modem
   lines, connected to the MiSTer UART.
 - Keyboard matrix from PS/2 and the beeper.
-- Verilator testbench that boots CP/M with real disk images.
+- Verilator testbench that boots CP/M with real disk images, scripted
+  keyboard tests, a whole-library sweep and screenshot comparison on a MiSTer
+  (`sim/README.md`).
 
 Not implemented: IEEE-488 devices and the Nuevo Video 80 column board.
 
 ## Quick start
 
 1. Copy `releases/Osborne_YYYYMMDD.rbf` to `_Computer/` on the SD card.
-2. Put raw disk images (`.IMG`/`.DSK`, 102400 or 204800 bytes) in
+2. The ROMs are not included. Put them in `games/Osborne/` (the `osborne.zip`
+   system files unpack there), or take them from the MAME `osborne1` set:
+
+   | File | Contents | MAME name | CRC32 |
+   |---|---|---|---|
+   | `boot0.rom` | BIOS ROM 1.44, 4096 bytes | `3a10082-00rev-e.ud11` | `c0596b14` |
+   | `boot1.rom` | character generator, 2048 bytes | `7a3007-00.ud15` | `6c1eab0d` |
+
+   MiSTer loads both every time the core starts. Without them the screen stays blank.
+3. Put raw disk images (`.IMG`/`.DSK`, 102400 or 204800 bytes) in
    `games/Osborne`. ImageDisk files can be converted with
    `python3 tools/imd2img.py disk.imd disk.img`.
-3. Mount a CP/M system disk as Drive A: and press **Enter** at the prompt.
+4. Mount a CP/M system disk as Drive A: and press **Enter** at the prompt.
 
-**F10** is the front panel RESET button. Backspace is cursor left and Caps Lock
-is ALPHA LOCK.
+## OSD
+
+| Page | Row | |
+|---|---|---|
+| top | Pri. drive A:, Drive B: | disk images (not remembered between core loads, like real floppies) |
+| top | Load ROM | another 4 KB BIOS for this session (at the next core start `boot0.rom` is loaded again) |
+| top | Apply and reset | resets with the OSD settings; "Changes pending" shows when SCREEN-PAC was changed and not applied yet |
+| Machine | SCREEN-PAC (104 col) | the add-on board; waits for Apply and reset |
+| Machine | Serial speed, Serial handshake | the board's jumpers (act at once) |
+| Machine | RESET key (NMI) | the front panel RESET, the same as F10 |
+| Video | Phosphor | green, amber, white |
+| Video | Aspect ratio, Scale, Scandoubler Fx | the standard MiSTer rows. Original is the true shape, 1875:1408 (832 x 240 active at 15.9744 MHz, 0.1 % narrower than 4:3). On HDMI leave Scandoubler Fx at None for the largest integer scale (4x at 1080p) |
+
+There is no *Swap Alt/Win keys* row: the Osborne keyboard has no keys that use Alt or Win.
+
+**Keyboard**: keys follow the legends of a US PC keyboard; the Osborne's shifted
+symbols are the same, so one layout serves. The PC `{ } ` ~` keys, which the
+Osborne has no key for, send CTRL+`, . = /`, the way the Osborne ROM types them.
+**F10** is the front panel RESET button. Backspace and Delete are cursor left.
+Caps Lock is ALPHA LOCK, and the keyboard's Caps Lock LED shows it.
 
 **Serial port**: choose the speed pair in the OSD (the Osborne jumpers; the
 software selects low or high speed) and set the same speed in the MiSTer UART
 menu. In CP/M, `STAT CON:=CRT:` moves the console to the serial port;
-`RDR:=PTR:` and `PUN:=PTP:` are the serial reader and punch. See the Spanish
-README for details.
+`RDR:=PTR:` and `PUN:=PTP:` are the serial reader and punch. That needs a
+terminal on the other end (a USB serial adapter or the user port). With the
+UART in *Modem* mode, MiSTer's modem only takes `AT` commands until a call is
+up, so use a terminal program such as MDM740 (`OS1MDM7`) and dial with `ATD`.
+See the Spanish README for details.
 
 **SCREEN-PAC**: enable it in the OSD and boot a CP/M disk whose BIOS supports
 it (for example the Osborne extended utilities disk). Run `SETUP`, choose
 *C Screen size*, then the physical width, and save to memory or disk.
 
-**Disk images and ROM dumps of software are not included**, except the BIOS
-and character ROMs already present in the original repository.
+**Disk images and ROMs are not included.** The ROMs belong to their owners and
+are not covered by the core's license.
 
 ## Chameleon96
 
@@ -84,7 +116,8 @@ every push to `main` leaves the `.rbf` in the *Actions* tab, and pushing a
 
 - **Jeremy Soller (jackpot51)**: original Osborne_MiSTer project.
 - **T80** Z80 core: Daniel Wallner, with fixes by Sorgelig and the MiSTer
-  community.
+  community; **t80sv**, its SystemVerilog translation by Rodimus
+  (`rtl/t80sv/`).
 - **wd1793**: Viacheslav Slavinsky and Sorgelig, adapted here for the Osborne
   disk formats.
 - **MiSTer framework** (`sys/`): Sorgelig and the MiSTer-devel community.
